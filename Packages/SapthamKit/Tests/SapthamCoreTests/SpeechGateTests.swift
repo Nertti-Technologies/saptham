@@ -47,6 +47,20 @@ struct SpeechGateTests {
         #expect(open6)
     }
 
+    @Test func hearsAVoiceOverOtherVoices() {
+        var gate = SpeechGate()
+        let rate = 16_000.0
+        let room = [Float](repeating: 0.01, count: 5_120)
+        let syllable = [Float](repeating: 0.04, count: 1_280), gap = [Float](repeating: 0.01, count: 1_280)
+        for _ in 0..<30 { gate.add(samples: room[...], sampleRate: rate) }
+        #expect(!gate.isOpen)
+        let speech = syllable + gap + syllable + gap
+        for _ in 0..<10 {
+            let open = gate.add(samples: speech[...], sampleRate: rate)
+            #expect(open)
+        }
+    }
+
     @Test func digitalSilenceNeverOpens() {
         var gate = SpeechGate()
         feed(&gate, rms: 0, seconds: 3)

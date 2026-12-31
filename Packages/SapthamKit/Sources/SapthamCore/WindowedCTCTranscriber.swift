@@ -173,8 +173,7 @@ public final class WindowedCTCTranscriber: SpeechTranscribing {
                 window.append(contentsOf: pending.prefix(hop))
                 pending.removeFirst(hop)
                 received += hop
-                let hopRMS = Self.rms(window.suffix(hop))
-                if skipsSilence, !gate.add(rms: hopRMS, seconds: Double(hop) / model.sampleRate) {
+                if skipsSilence, !gate.add(samples: window.suffix(hop), sampleRate: model.sampleRate) {
                     // Silence: say so to the decoder without running the model.
                     skippedHops += 1
                     let firstFrame = (received - windowSamples) / model.frameSamples
@@ -199,10 +198,5 @@ public final class WindowedCTCTranscriber: SpeechTranscribing {
         if !Task.isCancelled {
             decoder.finish().forEach(emit)
         }
-    }
-
-    private static func rms(_ samples: ArraySlice<Float>) -> Float {
-        guard !samples.isEmpty else { return 0 }
-        return (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
     }
 }
