@@ -23,6 +23,7 @@ public struct SpeechGate: Sendable {
         public var holdOpen = 2.0
         /// How fast the background level may rise, dB per second.
         public var backgroundRise = 0.6
+        public var blockSeconds = 0.04
         public init() {}
     }
 
@@ -52,5 +53,22 @@ public struct SpeechGate: Sendable {
             if quietFor >= configuration.holdOpen { isOpen = false }
         }
         return isOpen
+    }
+
+    @discardableResult
+    public mutating func add(samples: ArraySlice<Float>, sampleRate: Double) -> Bool {
+        let block = max(1, Int(configuration.blockSeconds * sampleRate))
+        var start = samples.startIndex
+        while start < samples.endIndex {
+            let end = min(start + block, samples.endIndex)
+            add(rms: Self.rms(samples[start..<end]), seconds: Double(end - start) / sampleRate)
+            start = end
+        }
+        return isOpen
+    }
+
+    private static func rms(_ samples: ArraySlice<Float>) -> Float {
+        guard !samples.isEmpty else { return 0 }
+        return (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
     }
 }
